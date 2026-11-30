@@ -13,23 +13,28 @@ vim.pack.add({
 -----------------------------------------------
 -- Treesitter
 -----------------------------------------------
-require("nvim-treesitter").setup({
-    highlight = { enable = true },
-    indent = { enable = true },
-    ensure_installed = {
-        "javascript",
-        "typescript",
-        "java",
-        "rust",
-        "c",
-        "lua",
-        "vim",
-        "vimdoc",
-        "query",
-        "markdown",
-        "markdown_inline",
-        "html",
-    },
+require("nvim-treesitter").install({
+    "javascript",
+    "typescript",
+    "java",
+    "rust",
+    "c",
+    "lua",
+    "vim",
+    "vimdoc",
+    "query",
+    "markdown",
+    "markdown_inline",
+    "html",
+})
+
+-- highlighting and indent are opt-in per buffer on nvim-treesitter's main branch
+vim.api.nvim_create_autocmd("FileType", {
+    callback = function(ev)
+        if pcall(vim.treesitter.start, ev.buf) then
+            vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+        end
+    end,
 })
 
 -----------------------------------------------
@@ -48,13 +53,12 @@ ls.add_snippets("tex", {
 -- nvim-cmp
 -----------------------------------------------
 local cmp = require("cmp")
-local luasnip = require("luasnip")
 
 cmp.setup({
     snippet = {
         -- REQUIRED - you must specify a snippet engine
         expand = function(args)
-            require("luasnip").lsp_expand(args.body) -- For `luasnip` users.
+            ls.lsp_expand(args.body)
         end,
     },
     window = {
@@ -68,8 +72,8 @@ cmp.setup({
         ["<C-q>"] = cmp.mapping.abort(),
         ["<CR>"] = cmp.mapping.confirm({ select = true }), -- Accept currently selected item. Set `select` to `false` to only confirm explicitly selected items.
         ["<Tab>"] = cmp.mapping(function(fallback)
-            if luasnip.locally_jumpable(1) then
-                luasnip.jump(1)
+            if ls.locally_jumpable(1) then
+                ls.jump(1)
             else
                 fallback()
             end
@@ -78,8 +82,6 @@ cmp.setup({
     sources = cmp.config.sources({
         { name = "luasnip" }, -- For luasnip users.
         { name = "nvim_lsp" },
-        { name = "codeium" },
-        { name = "treesitter" },
         { name = "path" },
         { name = "buffer" },
     }),
@@ -131,4 +133,21 @@ cmp.setup({
     performance = {
         max_view_entries = 10,
     },
+})
+
+cmp.setup.cmdline({ "/", "?" }, {
+    mapping = cmp.mapping.preset.cmdline(),
+    sources = {
+        { name = "buffer" },
+    },
+})
+
+cmp.setup.cmdline(":", {
+    mapping = cmp.mapping.preset.cmdline(),
+    sources = cmp.config.sources({
+        { name = "path" },
+    }, {
+        { name = "cmdline" },
+    }),
+    matching = { disallow_symbol_nonprefix_matching = false },
 })

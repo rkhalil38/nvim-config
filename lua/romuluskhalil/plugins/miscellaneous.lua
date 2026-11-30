@@ -3,7 +3,6 @@ vim.pack.add({
     "https://github.com/nvim-tree/nvim-web-devicons",
     "https://github.com/MeanderingProgrammer/render-markdown.nvim",
     "https://github.com/nvim-treesitter/nvim-treesitter",
-    "https://github.com/echasnovski/mini.nvim",
     "https://github.com/nvim-lualine/lualine.nvim",
     "https://github.com/lewis6991/gitsigns.nvim",
     "https://github.com/rcarriga/nvim-notify",
@@ -22,20 +21,7 @@ vim.cmd(":packadd nvim.undotree")
 --------------------------------------------------
 -- markdown-preview.nvim
 --------------------------------------------------
-local mkdp_path = vim.fn.stdpath("data") .. "/site/pack/core/opt/markdown-preview.nvim"
-
-if vim.fn.isdirectory(mkdp_path) == 1 then
-    if vim.fn.executable("npx") == 1 then
-        vim.fn.jobstart({
-            "bash",
-            "-c",
-            "cd " .. mkdp_path .. "/app && npx --yes yarn install",
-        })
-    else
-        vim.fn["mkdp#util#install"]()
-    end
-end
-
+-- build hook lives in plugins/init.lua (PackChanged)
 vim.keymap.set("n", "<leader>mp", vim.cmd.MarkdownPreview, { desc = "Markdown Preview (markdown-preview) " })
 
 --------------------------------------------------
@@ -68,9 +54,8 @@ require("lualine").setup({
 --------------------------------------------------
 -- notify
 --------------------------------------------------
-local notify = require("notify")
-notify.setup()
-vim.notify = notify
+-- noice routes vim.notify through nvim-notify
+require("notify").setup()
 
 --------------------------------------------------
 -- noice
@@ -89,9 +74,6 @@ local oil = require("oil")
 oil.setup({
     view_options = {
         show_hidden = true,
-        is_hidden_file = function(name, bufnr)
-            return name ~= ".." and vim.startswith(name, ".")
-        end,
     },
     win_options = {
         winbar = "%{v:lua.require('oil').get_current_dir()}",
@@ -120,6 +102,9 @@ require("which-key").setup()
 --------------------------------------------------
 local conform = require("conform")
 conform.setup({
+    default_format_opts = {
+        lsp_format = "fallback",
+    },
     formatters_by_ft = {
         lua = { "stylua" },
         javascript = { "prettier" },
